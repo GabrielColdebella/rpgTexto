@@ -1,0 +1,37 @@
+*Colocar função que sobe o nível usando o scaling do personagem (ver pokemon, elden ring)
+
+*Colocar a parada de calcular_efetividade, onde pega a categoria do dano e fraquezas do defensor (dano contra fraqueza fica *1.35x até 1.5x)
+https://bulbapedia.bulbagarden.net/wiki/Individual_values#Generation_III_onward
+
+*COlocar valores individuais, transformar o nível do personagem em 0 e upar ele 1 nível na inicialização
+
+*Verificar se As fórmulas de dano e ganho de experiencia estão conforme o planejado
+
+*Colocar uma var de aliados dentro do Protagonista
+
+*Separar protagonista das criaturas em si
+
+*BUG: Toda vez que coloca um comando errado, o código inteiro quebra (conserto: fazer função que limpa o prompt)
+
+*Armazenar os golpes em forma de objeto dentro da criatura?
+
+
+
+
+
+
+
+
+
+
+bando = [Protagonista("InimigoFraco", [100, 50, 50, 75]), Protagonista("InimigoForte", [100, 50, 50, 75]), Protagonista("PersonagemMédio", [100, 50, 50, 40])]
+party = [prota, Protagonista("CachorroAliado", [100, 50, 50, 120])]
+
+
+Formula do scaling
+
+HP:
+(((2 * Base) * nívelAtual)/100) + Nível + 15
+
+
+((((4 * Base) * nívelAtual)/100) + 5) * 1.1

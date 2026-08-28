@@ -164,10 +164,10 @@ class Combate:
         self.encerrar = False
         self.calcular_prioridade()
         self.iniciar_combate()
+        self.finalizar()
 
     def iniciar_combate(self):
         while not self.encerrar:
-            # Usa as listas do objeto atualizadas
             inimigos_vivos = [c for c in self.combatentes if c in self.inimigos]
             aliados_vivos = [c for c in self.combatentes if c in self.aliados]
 
@@ -224,6 +224,13 @@ class Combate:
 
             self.turno += 1
 
+    def finalizar(self):
+        self.encerrar = True
+        self.fila.clear()
+        self.combatentes.clear()
+        self.aliados.clear()
+        self.inimigos.clear()
+        
     def remove(self, combatente):
         if combatente in self.fila:
             idx = self.fila.index(combatente)
@@ -309,14 +316,16 @@ class Golpe:
         }
         return lista_golpes[idGolpe]
 
-
+def iniciar_batalha(aliados: list[Criatura], inimigos: list[Criatura]):
+    batalha = Combate(aliados, inimigos)
 
 prota = Criatura("Jonas")
 prota.debug_criatura()
 
 bando = [Criatura("InimigoFraco", [2, 50,50, 50, 75])]
 party = [prota]
-combate1 = Combate(party, bando)
+iniciar_batalha(party, bando)
+# combate1 = Combate(party, bando)
 
 prota.debug_criatura()
 bando[0].debug_criatura()
