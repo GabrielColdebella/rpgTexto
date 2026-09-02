@@ -1,12 +1,32 @@
 # import numpy as np
 import random
+lista_golpes = {
+    0: {
+        "id": 0,
+        "nome": "Cabeçada",
+        "categoria": "Fisico",
+        "poder": 100
+    },
+    1: {
+        "id": 1,
+        "nome": "Quebra tijolo",
+        "categoria": "Fisico",
+        "poder": 70
+    },
+    2: {
+        "id": 2,
+        "nome": "Chute duplo",
+        "categoria": "Fisico",
+        "poder": 40
+    }
+}
 print("\n"*20)
 
 #stats é uma array pq sera uma prompt pro usuario poder escolher o que ele vai focar
 #ou nao tambem todos começam iguais
 class Criatura:
     #stats de um homem adulto saudavel
-    def __init__(self, nome, stats = None):
+    def __init__(self, nome, stats = None, nivel = 1):
         if stats is None:
             stats = [55, 55, 50, 50, 75]
             
@@ -14,38 +34,38 @@ class Criatura:
         self.nivel = 1
         self.aliados = []
         self.categoria = "Humano"
+        self.dinheiro = 0
+        self.reputacao = 0
         self.stats = {
             #atributos
             "exp": 0,
-            "vida": 50,
-            "ataque": 50,
-            "defesa": 50,
-            "carisma": 50,
-            "velocidade": 50,
-            "dinheiro": 50,
-            "reputacao": 50
+            "vida": 5,
+            "ataque": 5,
+            "defesa": 5,
+            "carisma": 5,
+            "velocidade": 5
         }
 
         #maximo de stat que pode ter antes de evoluir de quaisquer maneiras
         #stats = atual; statsMax = total;
         self.statsMax = {
             #atributos
-            "exp": 8,
-            "vida": 50,
-            "ataque": 50,
-            "defesa": 50,
-            "carisma": 50,
-            "velocidade": 50,
-            "dinheiro": 50,
-            "reputacao": 50
+            "exp": 1,
+            "vida": 5,
+            "ataque": 5,
+            "defesa": 5,
+            "carisma": 5,
+            "velocidade": 5
         }
+
 
         #resume o scaling basico
         self.atributos = {
             "vida": 55,
-            "ataque": 55,
+            "ataque": 50,
             "defesa": 50,
-            "velocidade": 55
+            "velocidade": 55,
+            "carisma": 50
         }
 
         self.golpes = {
@@ -57,6 +77,12 @@ class Criatura:
             }
         }
 
+        if nivel > 1:
+            if nivel == 2:
+                self.ganhar_exp(1)
+            else:
+                self.ganhar_exp((nivel - 1) ** 3)
+            # self.stats["exp"] += random.randint(self.stats["exp"] - num, self.statsMax["exp"]- num)  # se for uma criatura alheia
         self.itens = {
             #consumiveis
             0: {
@@ -79,7 +105,7 @@ class Criatura:
         }
     
     def debug_criatura(self):
-        print(f"\n#---{self.nome}---#")
+        print(f"\n#---{self.nome} ({self.nivel})---#")
         print(f"\033[32mStats\033[0m")
         self.mostrar_stats()
         print(f"\033[32mGolpes\033[0m")
@@ -89,9 +115,11 @@ class Criatura:
         print("\n")
 
     def mostrar_stats(self):
+        num = (self.nivel - 1) * (self.nivel - 1) * (self.nivel - 1) 
+        print(f"{self.stats["exp"] - num}/{self.statsMax["exp"] - num}")
         for stat in self.stats:
             print(f"{self.stats[stat]}/{self.statsMax[stat]}")
-        
+   
     def mostrar_golpes(self):
         print(self.golpes)
 
@@ -121,7 +149,7 @@ class Criatura:
                 juzAoNome += 0.2
 
             ganhoExperiencia = int((((ganhoExperiencia/(len(self.stats) - 3) * 2) * alvo.nivel)/7) * (1/qtdAliados) * item * traicoeiro * 1.20 * juzAoNome)
-            self.stats["exp"] = ganhoExperiencia
+            self.stats["exp"] += ganhoExperiencia
 
         #se ganhar experiencia o suficiente, sobe de nível
         while self.stats["exp"] >= self.statsMax["exp"]:
@@ -130,8 +158,14 @@ class Criatura:
     #precisa de 1.000.000 de exp para chegar no nível 100
     def subir_nivel(self):
         self.nivel += 1
-        print(f"Subiu de nível! Nível {self.nivel} alcançado.")
-        self.statsMax["exp"] = self.nivel * self.nivel * self.nivel
+        print(f"{self.nome} subiu de nível! Nível {self.nivel} alcançado.")
+        self.statsMax["exp"] = self.nivel ** 3
+
+        for stat in self.atributos:
+            if stat == "vida":
+                self.statsMax[stat] = int((((2.5 * self.atributos[stat]) * self.nivel )/100) + self.nivel  + 15)
+            else:
+                self.statsMax[stat] = int(((((2.5 * self.atributos[stat]) * self.nivel)/100) + 5) * 1.1)
 
     def aprender_golpe(self, golpe):
         self.golpes[next(reversed(self.golpes)) + 1] = golpe
@@ -143,28 +177,32 @@ class Criatura:
             self.stats[modificador] += item["modificador"][modificador]
         return True
 
-
-
 class Combate:
-    def __init__(self, aliados: Criatura, inimigos: Criatura):
+    def __init__(self, aliados: list[Criatura], inimigos: list[Criatura]):
         self.turno = 0
         self.fila = []
         self.rodada = 0
         self.combatentes = []
+        # Guarda as referências das listas originais no próprio objeto
+        self.aliados = aliados
+        self.inimigos = inimigos
         self.criatura = aliados[0]
-        for aliado in aliados:
+        
+        for aliado in self.aliados:
             self.combatentes.append(aliado)
-        for inimigo in inimigos:
+        for inimigo in self.inimigos:
             self.combatentes.append(inimigo)
+            
         self.encerrar = False
         self.calcular_prioridade()
-        self.iniciar_combate(aliados, inimigos)
+        self.iniciar_combate()
+        self.finalizar()
 
-    def iniciar_combate(self, aliados: list[Criatura], inimigos: list[Criatura]):
+    def iniciar_combate(self):
         while not self.encerrar:
-            # CORREÇÃO 1: Checa se a batalha acabou antes de processar o turno
-            inimigos_vivos = [c for c in self.combatentes if c in inimigos]
-            aliados_vivos = [c for c in self.combatentes if c in aliados]
+            #lista a galera que tá viva e encerra se não houver mais inimigos
+            inimigos_vivos = [c for c in self.combatentes if c in self.inimigos]
+            aliados_vivos = [c for c in self.combatentes if c in self.aliados]
 
             if not inimigos_vivos:
                 print("\nVitória! Todos os inimigos foram derrotados.")
@@ -175,19 +213,17 @@ class Combate:
                 self.encerrar = True
                 break
 
-            # CORREÇÃO 2: Garante que o índice do turno não estoure a fila
             if self.turno >= len(self.fila):
                 self.turno = 0
                 self.rodada += 1
 
             if self.turno == 0:
-                # CORREÇÃO 3: Sintaxe da f-string corrigida
                 print("\n" * 15 + f"Rodada {self.rodada + 1}:")
 
             combatente_atual = self.fila[self.turno]
             print(f"\n#--- Turno {self.turno + 1}: {combatente_atual.nome} ---#")            
-
-            if combatente_atual in aliados:
+    
+            if combatente_atual in self.aliados:
                 i = 0
                 for inimigo in inimigos_vivos:
                     if i % 2 == 0:
@@ -197,33 +233,54 @@ class Combate:
                     i += 1
                 print()
 
-                prompt = int(input("\n(1) Atacar\t\t(2) Defender\n(3) Fugir\nInsira o comando: "))
+                #gambiarra suprema kskd
+                #enquanto estiver digitando errado, vai continuar aparecendo o mesmo texto para o usuario
+                
+                prompt = controlar_entrada("\n(1) Atacar\t\t(2) Defender\n(3) Fugir\nInsira o comando:\n", [1,3])
+
                 if prompt == 3:
                     self.encerrar = True
                     break
-                elif prompt == 1:
-                    print()
-                    for golpe_id, golpe_data in combatente_atual.golpes.items():
-                        print(f"({golpe_id + 1}) {golpe_data['nome']}\t", end='')
+                # elif prompt == 2:
+
                     
-                    prompt = int(input("\nEscolha o ataque: ")) - 1
+                elif prompt == 1:
+                    #função que mostra todos os golpes do usuario
+                    def usuario_golpes():
+                        print()
+                        for golpe_id, golpe_data in combatente_atual.golpes.items():
+                            print(f"({golpe_id + 1}) {golpe_data['nome']}\t", end='')
+                        print("\nEscolha o ataque: ")
+                        return [1, golpe_id + 1]
+                    
+                    prompt = controlar_entrada(usuario_golpes) - 1
                     golpe = combatente_atual.golpes[prompt]["id"]
                     
-                    print()
-                    for idx, inimigo in enumerate(inimigos_vivos):
-                        print(f"({idx + 1}) {inimigo.nome}")
-                    prompt = int(input("Escolha o inimigo: ")) - 1
+                    #função que mostra todos os inimigos do usuario
+                    def usuario_inimigos():
+                        print()
+                        for idx, inimigo in enumerate(inimigos_vivos):
+                            print(f"({idx + 1}) {inimigo.nome}\t", end='')
+                        print("\nEscolha o inimigo: ")
+                        return [1, idx + 1]
+
+                    prompt = controlar_entrada(usuario_inimigos) - 1
 
                     self.causar_dano(combatente_atual, golpe, inimigos_vivos[prompt])
             else:
-                # Turno básico do inimigo (ataca o primeiro aliado)
                 print(f"{combatente_atual.nome} ataca {aliados_vivos[0].nome}!")
                 self.causar_dano(combatente_atual, 0, aliados_vivos[0])
 
             self.turno += 1
 
+    def finalizar(self):
+        self.encerrar = True
+        self.fila.clear()
+        self.combatentes.clear()
+        self.aliados.clear()
+        self.inimigos.clear()
+        
     def remove(self, combatente):
-        # CORREÇÃO: Ajusta self.turno se o combatente removido estava antes do turno atual
         if combatente in self.fila:
             idx = self.fila.index(combatente)
             self.fila.remove(combatente)
@@ -233,26 +290,24 @@ class Combate:
         if combatente in self.combatentes:
             self.combatentes.remove(combatente)
 
+        if combatente in self.inimigos:
+            self.inimigos.remove(combatente)
+
+        if combatente in self.aliados:
+            self.aliados.remove(combatente)
+
     def causar_dano(self, usuario: Criatura, idGolpe, alvo: Criatura):
-        #causa dano
-        dano = Golpe(self, idGolpe, usuario, alvo).danoCausado
-        alvo.stats["vida"] -= dano
-        print(f"\n{usuario.nome} causou {dano} de dano em {alvo.nome}!")
+        dano = Golpe(self, idGolpe, usuario, alvo)
+        alvo.stats["vida"] -= dano.danoCausado
+        print(f"\n{usuario.nome} causou {dano.danoCausado} de dano em {alvo.nome} com {dano.nome}!")
         
-        #se o alvo morrer, o usuario ganha experiencia
         if alvo.stats["vida"] <= 0:
+            print(f"{alvo.nome} foi derrotado!")
             usuario.ganhar_exp(None, alvo)
             self.remove(alvo)
 
-
-
     def calcular_prioridade(self):
         self.fila = sorted(self.combatentes, key=lambda combatente: combatente.stats["velocidade"], reverse=True)
-        
-        # for combatente in self.fila:
-        #     print(f"{combatente.nome} (Velocidade: {combatente.stats['velocidade']})")
-
-
 
 class Golpe:
     #Contexto pega turno, rodada, aliados, inimigos, golpe usado
@@ -260,6 +315,7 @@ class Golpe:
     def __init__(self, contexto: Combate, idGolpe, usuario: Criatura, alvo: Criatura):
         #tem que retornar o dano na vida do inimigo com as resistencias ja aplicadas
         self.idGolpe = idGolpe
+        self.nome = lista_golpes[idGolpe]["nome"]
         self.usuario = usuario
         self.alvo = alvo
         self.danoCausado = self.calcular_dano(contexto)
@@ -281,44 +337,55 @@ class Golpe:
     def calcular_dano(self, contexto: Combate):
         critico = self.calcular_critico(0)
         # print(self.usuario.nivel, self.calcular_critico(4), self.encontrar_golpe(self.idGolpe)["poder"], self.calcular_efetividade(), round(random.uniform(0.85, 1.15), 2))
-        dano = int((((((2 * self.usuario.nivel * critico)/5) + 2) * self.encontrar_golpe(self.idGolpe)["poder"] * (self.usuario.stats["ataque"]/self.alvo.stats["defesa"]))/50) * self.calcular_efetividade() * round(random.uniform(0.85, 1.15), 2))
+        dano = int((((((2 * self.usuario.nivel * critico)/5) + 2) * self.encontrar_golpe(self.idGolpe)["poder"] * (self.usuario.stats["ataque"]/self.alvo.stats["defesa"]))/50 + 2) * self.calcular_efetividade() * round(random.uniform(0.85, 1.15), 2))
         return dano
  
     def calcular_efetividade(self):
         return 1
 
     def encontrar_golpe(self, idGolpe):
-        lista_golpes = {
-            0: {
-                "id": 0,
-                "nome": "Cabeçada",
-                "categoria": "Fisico",
-                "poder": 100
-            },
-            1: {
-                "id": 1,
-                "nome": "Quebra tijolo",
-                "categoria": "Fisico",
-                "poder": 70
-            },
-            2: {
-                "id": 2,
-                "nome": "Chute duplo",
-                "categoria": "Fisico",
-                "poder": 40
-            }
-        }
         return lista_golpes[idGolpe]
 
+#inicia a batalha por meio de função para que não fique objetos voando pela memória
+def iniciar_batalha(aliados: list[Criatura], inimigos: list[Criatura]):
+    batalha = Combate(aliados, inimigos)
+
+def controlar_entrada(texto, minMax: [0,0] = [0,0], tipoVar = 0):
+    # tipoVar; 0 = inteiro; 1 = literal
+    while True:
+        if isinstance(texto, str):
+            prompt = input(texto)
+        elif callable(texto):
+            minMax = texto()
+            prompt = input()
+        if tipoVar == 0:
+            try:
+                prompt = int(prompt)
+                if prompt >= minMax[0] and prompt <= minMax[1]:
+                    return prompt
+                else:
+                    if minMax[0] == minMax[1]:
+                        print(f"Apenas {minMax[0]}.")
+                    else:
+                        print(f"Apenas valores de {minMax[0]} a {minMax[1]}.")
+                        
+            except ValueError:
+                print("Comando não reconhecido. Tente novamente")
 
 
-prota = Criatura("Jonas")
+
+
+
+
+
+
+
+prota = Criatura("Jonas", None, 3)
+# prota.ganhar_exp(970298)
+# prota.ganhar_exp(0)
+
+
 prota.debug_criatura()
 
-bando = [Criatura("InimigoFraco", [2, 50,50, 50, 75])]
+
 party = [prota]
-combate1 = Combate(party, bando)
-
-prota.debug_criatura()
-bando[0].debug_criatura()
-# print(bando[0])
