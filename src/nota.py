@@ -21,19 +21,19 @@ pygame.display.set_caption('Nome_janela')
 clock = pygame.time.Clock()
 
 #monta o plano de fundo
-wallpaper = pygame.image.load("img/wallpaper.jpg")
+wallpaper = pygame.image.load("ratshaker/img/wallpaper.jpg")
 
 #rat
 rat_gravity = 0
-rat = pygame.transform.scale(pygame.image.load("img/Rat.png").convert_alpha(), (150,150))
+rat = pygame.transform.scale(pygame.image.load("ratshaker/img/Rat.png").convert_alpha(), (150,150))
 rat_rectangle = rat.get_rect(topleft = (50,height/2))
 
 #mmonta o rato-eira
-ratoeira = pygame.transform.scale(pygame.image.load("img/ratoeira.png").convert_alpha(), (140,100))
+ratoeira = pygame.transform.scale(pygame.image.load("ratshaker/img/ratoeira.png").convert_alpha(), (140,100))
 ratoeira_rectangle = ratoeira.get_rect(center = (width + 10, random.randint(50, height-50)))
 
 #monta queijo
-cheese = pygame.transform.scale(pygame.image.load("img/cheese.png").convert_alpha(), (140,100))
+cheese = pygame.transform.scale(pygame.image.load("ratshaker/img/cheese.png").convert_alpha(), (140,100))
 cheese_rectangle = cheese.get_rect(center = (width + 10, random.randint(50, height-50)))
 
 #monta o placar
@@ -90,7 +90,7 @@ while True:
         if rat_rectangle.collidepoint(mouse_pos):
             print(pygame.mouse.get_pressed())
         if ratoeira_rectangle.colliderect(rat_rectangle):
-            screen.blit(pygame.image.load("img/explosion.gif"), ratoeira_rectangle)
+            screen.blit(pygame.image.load("ratshaker/img/explosion.gif"), ratoeira_rectangle)
     
         if rat_gravity >= 15:
             rat_gravity = 15
@@ -114,7 +114,7 @@ while True:
     else:
         screen.fill((94,129,162))
         screen.blit(game_name, game_name_rect)
-        screen.blit(pygame.transform.scale(pygame.image.load("img/rat_jump.png").convert_alpha(), (500,500)), (width/4, height/4))
+        screen.blit(pygame.transform.scale(pygame.image.load("ratshaker/img/rat_jump.png").convert_alpha(), (500,500)), (width/4, height/4))
 
     pygame.display.update()
     dt = clock.tick(60) / 1000
